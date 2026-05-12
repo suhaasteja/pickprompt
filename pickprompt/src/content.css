@@ -14,3 +14,17 @@
   box-sizing: border-box;
   letter-spacing: 0.01em;
 }
+
+/* Approach (A): floating overlay positioned over hovered element.
+   pointer-events:none so it doesn't interfere with elementFromPoint. */
+#pickprompt-overlay {
+  all: initial;
+  position: fixed;
+  pointer-events: none;
+  z-index: 2147483646;
+  border: 2px solid #ff3b30;
+  background: rgba(255, 59, 48, 0.08);
+  box-sizing: border-box;
+  border-radius: 2px;
+  display: none;
+}
