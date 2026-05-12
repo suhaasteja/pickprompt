@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "PickPrompt",
+  "version": "0.1.0",
+  "description": "Click any element to copy its context as a prompt.",
+  "action": {
+    "default_title": "PickPrompt",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "permissions": ["activeTab", "scripting", "clipboardWrite"],
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}
