@@ -16,7 +16,7 @@
     ensureOverlay();
     document.addEventListener("mousemove", onMouseMove, true);
     document.addEventListener("click", onClick, true);
-    document.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("keydown", onKeyDown, true);
   }
 
   function deactivate() {
@@ -25,7 +25,7 @@
     removeOverlay();
     document.removeEventListener("mousemove", onMouseMove, true);
     document.removeEventListener("click", onClick, true);
-    document.removeEventListener("keydown", onKeyDown, true);
+    window.removeEventListener("keydown", onKeyDown, true);
   }
 
   // ── Banner ────────────────────────────────────────────────────────────────
