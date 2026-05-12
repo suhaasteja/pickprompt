@@ -48,6 +48,10 @@
     if (el) el.textContent = text;
   }
 
+  function resetBanner() {
+    updateBanner("PickPrompt: selection mode ON · click any element · Esc to exit");
+  }
+
   // ── Overlay (Approach A: floating div, not mutating page DOM) ─────────────
 
   function ensureOverlay() {
@@ -100,7 +104,7 @@
     requestAnimationFrame(() => {
       rafPending = false;
       const el = document.elementFromPoint(e.clientX, e.clientY);
-      if (!el || isPickPromptNode(el) || el === document.body || el === document.documentElement) {
+      if (!el || isPickPromptNode(el) || isRootNode(el)) {
         hideOverlay();
         return;
       }
@@ -113,8 +117,9 @@
 
     if (!el || isPickPromptNode(el)) return;
 
-    if (el === document.body || el === document.documentElement) {
+    if (isRootNode(el)) {
       updateBanner("PickPrompt: Can't select root elements · click an element inside the page · Esc to exit");
+      setTimeout(resetBanner, 2000);
       e.preventDefault();
       e.stopPropagation();
       return;
@@ -143,19 +148,36 @@
     return el.id && el.id.startsWith("pickprompt-");
   }
 
+  function isRootNode(el) {
+    return el === document.body || el === document.documentElement;
+  }
+
   // ── Context extraction ────────────────────────────────────────────────────
 
   function buildContextBlock(el) {
     const tag = el.tagName.toLowerCase();
-    const selector = generateSelector(el);
+    const inShadow = isInShadowRoot(el);
+    const selector = inShadow ? "(inside shadow root)" : generateSelector(el);
     const text = truncate(directText(el), 200);
     const attrs = getAttributes(el);
     const rect = el.getBoundingClientRect();
     // getBoundingClientRect returns viewport-relative coords (scroll-independent)
     const bbox = `${Math.round(rect.width)}×${Math.round(rect.height)} at (${Math.round(rect.left)}, ${Math.round(rect.top)})`;
-    const ancestors = getAncestorChain(el, 3);
+    const ancestors = inShadow ? [] : getAncestorChain(el, 3);
     const siblings = getSiblingContext(el);
-    return formatContextBlock({ tag, selector, text, attrs, bbox, ancestors, siblings });
+    const notes = [];
+    if (inShadow) notes.push("(inside shadow root)");
+    if (tag === "iframe") notes.push("(iframe — internal content not captured)");
+    return formatContextBlock({ tag, selector, text, attrs, bbox, ancestors, siblings, notes });
+  }
+
+  function isInShadowRoot(el) {
+    let node = el;
+    while (node) {
+      if (node instanceof ShadowRoot) return true;
+      node = node.parentNode;
+    }
+    return false;
   }
 
   function directText(el) {
@@ -192,7 +214,9 @@
     while (node && node !== document.body && node !== document.documentElement) {
       parts.unshift(nodeSelector(node));
       const candidate = parts.join(" > ");
-      if (document.querySelectorAll(candidate).length === 1) return candidate;
+      try {
+        if (document.querySelectorAll(candidate).length === 1) return candidate;
+      } catch (_) { /* malformed selector — keep building */ }
       node = node.parentElement;
     }
     return parts.join(" > ");
@@ -266,18 +290,23 @@
 
   // ── Format ────────────────────────────────────────────────────────────────
 
-  function formatContextBlock({ tag, selector, text, attrs, bbox, ancestors, siblings }) {
+  function formatContextBlock({ tag, selector, text, attrs, bbox, ancestors, siblings, notes }) {
     const lines = ["--- PickPrompt selection ---"];
     lines.push(`Selector: ${selector}`);
     lines.push(`Tag: <${tag}>`);
-    lines.push(`Text: "${text}"`);
+    lines.push(`Text: "${truncate(text, 500)}"`);
     if (attrs.length > 0) {
       lines.push("Attributes:");
-      attrs.forEach(a => lines.push(`  ${a}`));
+      attrs.forEach(a => lines.push(`  ${truncate(a, 500)}`));
     } else {
       lines.push("Attributes: (none)");
     }
     lines.push(`Bounding box: ${bbox}`);
+
+    if (notes.length > 0) {
+      lines.push("");
+      notes.forEach(n => lines.push(`Note: ${n}`));
+    }
 
     if (ancestors.length > 0) {
       lines.push("");
